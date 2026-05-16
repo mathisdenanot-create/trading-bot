@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Bot - Marchés</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg:#101214; --panel:#171a1d; --line:#2b3137; --text:#f2f5f7; --muted:#9aa4ad; --green:#4fb477; --red:#ef6b64; --blue:#6aa7ff; --amber:#d8a642; --radius:8px; }
+    body { background:var(--bg); color:var(--text); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; font-size:14px; line-height:1.5; }
+    header { padding:22px 28px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:14px; align-items:center; }
+    h1 { font-size:20px; }
+    a { color:var(--blue); text-decoration:none; }
+    main { max-width:1180px; margin:0 auto; padding:28px; display:grid; gap:18px; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px; }
+    .toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+    .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+    button { border:1px solid var(--line); background:#1d2125; color:var(--text); border-radius:var(--radius); padding:10px 13px; font-weight:800; cursor:pointer; }
+    button.active, button.primary { border-color:var(--blue); background:var(--blue); color:#07101d; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .muted { color:var(--muted); }
+    .hint { margin-top:10px; padding:10px 12px; border:1px solid rgba(106,167,255,.22); background:rgba(106,167,255,.08); border-radius:var(--radius); color:var(--muted); }
+    .watchlist { display:grid; gap:10px; border-color:rgba(79,180,119,.35); }
+    .watch-symbols { display:flex; gap:8px; flex-wrap:wrap; }
+    .watch-symbols span { border:1px solid var(--line); border-radius:999px; padding:5px 10px; font-weight:800; background:#23282d; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
+    .market { border:1px solid var(--line); border-radius:var(--radius); padding:14px; display:grid; gap:10px; background:#1d2125; }
+    .market.selected { border-color:var(--blue); box-shadow:0 0 0 1px rgba(106,167,255,.2) inset; }
+    .market.disabled { opacity:.72; cursor:not-allowed; }
+    .row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .symbol { font-size:18px; font-weight:900; }
+    .score { font-size:22px; font-weight:900; }
+    .positive { color:var(--green); } .negative { color:var(--red); } .warn { color:var(--amber); }
+    .badge { border-radius:999px; padding:3px 9px; background:#23282d; color:var(--muted); font-weight:800; font-size:12px; }
+    .metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+    .metric { background:rgba(255,255,255,.04); border-radius:6px; padding:8px; }
+    .metric span { display:block; color:var(--muted); font-size:11px; }
+    .metric strong { font-size:13px; }
+    @media(max-width:800px){ header{align-items:flex-start;flex-direction:column;} .toolbar{align-items:stretch;flex-direction:column;} .tabs{overflow:auto;} }
+  </style>
+  <link rel="stylesheet" href="/static/visual-refresh.css" />
+</head>
+<body>
+<header>
+  <div>
+    <h1>Marchés Binance</h1>
+    <div class="muted">Repère les marchés Binance, avec une indication claire de ce que le bot peut trader aujourd’hui.</div>
+  </div>
+  <div><a href="/">Configuration</a> · <a href="/dashboard">Dashboard</a> · <a href="/backtest">Backtest</a> · <a href="/performance">Performance</a> · <a href="/live">Mode réel</a></div>
+</header>
+<main>
+  <section class="panel toolbar">
+    <div>
+      <div class="tabs">
+        <button class="active" data-profile="safe" onclick="setProfile('safe', this)">Très liquide</button>
+        <button data-profile="balanced" onclick="setProfile('balanced', this)">Équilibré</button>
+        <button data-profile="aggressive" onclick="setProfile('aggressive', this)">Opportuniste</button>
+      </div>
+      <div class="tabs" style="margin-top:10px">
+        <button class="active" data-market-type="usdt_futures" onclick="setMarketType('usdt_futures', this)">Futures USDT-M</button>
+        <button data-market-type="spot" onclick="setMarketType('spot', this)">Spot</button>
+        <button data-market-type="coin_futures" onclick="setMarketType('coin_futures', this)">COIN-M</button>
+      </div>
+      <div id="status" class="muted" style="margin-top:10px">Chargement des marchés...</div>
+      <div id="compatibility" class="hint">Le bot actuel trade les futures USDT-M. Les autres onglets servent d’observation.</div>
+    </div>
+    <div class="row">
+      <button onclick="loadMarkets()">Rafraîchir</button>
+      <button class="primary" id="use-selection" onclick="useSelection()">Utiliser la sélection</button>
+    </div>
+  </section>
+
+  <section class="panel watchlist">
+    <div class="row">
+      <div>
+        <div class="muted">Watchlist intelligente</div>
+        <div id="watch-reason">Sélection automatique des meilleurs marchés compatibles.</div>
+      </div>
+      <div class="row">
+        <button id="auto-watchlist" onclick="loadAutoWatchlist()">Auto 10</button>
+        <button class="primary" id="use-watchlist" onclick="useWatchlist()">Utiliser la watchlist</button>
+      </div>
+    </div>
+    <div class="watch-symbols" id="watch-symbols"></div>
+  </section>
+
+  <section class="panel">
+    <div class="row" style="margin-bottom:14px">
+      <div class="muted"><span id="count">0</span> marchés affichés</div>
+      <div class="muted">Sélection: <strong id="selection">BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, DOGEUSDT, ADAUSDT, LINKUSDT, AVAXUSDT, LTCUSDT</strong></div>
+    </div>
+    <div class="grid" id="markets"></div>
+  </section>
+</main>
+<script>
+  let profile = 'safe';
+  let marketType = 'usdt_futures';
+  let botCompatible = true;
+  const DEFAULT_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'LTCUSDT'];
+  let selected = new Set(DEFAULT_SYMBOLS);
+  let watchlist = [];
+
+  const fmtVolume = n => {
+    n = Number(n || 0);
+    if (n >= 1_000_000_000) return (n / 1_000_000_000).toFixed(1) + 'B';
+    if (n >= 1_000_000) return (n / 1_000_000).toFixed(0) + 'M';
+    return n ? n.toFixed(0) : '-';
+  };
+  const cls = n => Number(n) >= 0 ? 'positive' : 'negative';
+  const escapeHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+  const safeSymbol = v => String(v || '').replace(/[^A-Z0-9:/_-]/gi, '');
+
+  function setProfile(next, btn) {
+    profile = next;
+    btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadMarkets();
+  }
+
+  function setMarketType(next, btn) {
+    marketType = next;
+    document.querySelectorAll('[data-market-type]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (marketType !== 'usdt_futures') selected.clear();
+    else if (!selected.size) selected = new Set(DEFAULT_SYMBOLS);
+    loadMarkets();
+  }
+
+  async function loadMarkets() {
+    document.getElementById('status').textContent = 'Scan Binance en cours...';
+    try {
+      const r = await fetch(`/api/markets?profile=${profile}&market_type=${marketType}&limit=100`);
+      const data = await r.json();
+      botCompatible = Boolean(data.bot_compatible);
+      document.getElementById('status').textContent = data.warning || 'Marchés classés par score de liquidité, mouvement et spread.';
+      document.getElementById('compatibility').textContent = data.compatibility_note || '';
+      document.getElementById('use-selection').disabled = !botCompatible;
+      renderWatchlist(data.watchlist || {});
+      renderMarkets(data.markets || []);
+    } catch (err) {
+      document.getElementById('status').textContent = 'Impossible de charger les marchés.';
+    }
+  }
+
+  function renderMarkets(markets) {
+    document.getElementById('count').textContent = markets.length;
+    document.getElementById('markets').innerHTML = markets.map(m => {
+      const symbol = safeSymbol(m.symbol);
+      return `<div class="market ${selected.has(symbol) ? 'selected' : ''} ${m.bot_compatible ? '' : 'disabled'}" onclick="toggle('${symbol}', ${m.bot_compatible ? 'true' : 'false'})">
+      <div class="row"><div class="symbol">${escapeHtml(symbol)}</div><div class="score">${Number(m.score || 0).toFixed(0)}</div></div>
+      <div class="row"><span class="badge">${escapeHtml(m.market_label || 'Binance')}</span><span class="${cls(m.change_pct)}">${Number(m.change_pct || 0).toFixed(2)}%</span></div>
+      <div class="row"><span class="badge">Risque ${escapeHtml(m.risk)}</span><span class="${m.bot_compatible ? 'positive' : 'warn'}">${m.bot_compatible ? 'Compatible bot' : 'Observation'}</span></div>
+      <div class="metrics">
+        <div class="metric"><span>Volume 24h</span><strong>${fmtVolume(m.quote_volume)}</strong></div>
+        <div class="metric"><span>Spread</span><strong>${m.spread_pct == null ? '-' : Number(m.spread_pct).toFixed(3) + '%'}</strong></div>
+        <div class="metric"><span>Prix</span><strong>${m.last ? Number(m.last).toPrecision(5) : '-'}</strong></div>
+      </div>
+      <div class="muted">${escapeHtml(m.reason || '')}</div>
+    </div>`;
+    }).join('');
+    renderSelection();
+  }
+
+  function renderWatchlist(data) {
+    watchlist = data.symbols || [];
+    document.getElementById('watch-reason').textContent = data.reason || 'Sélection automatique des meilleurs marchés compatibles.';
+    document.getElementById('watch-symbols').innerHTML = watchlist.length
+      ? watchlist.map(symbol => `<span>${escapeHtml(safeSymbol(symbol))}</span>`).join('')
+      : '<span>Aucune suggestion</span>';
+    document.getElementById('use-watchlist').disabled = !botCompatible || !watchlist.length;
+  }
+
+  function toggle(symbol, compatible = true) {
+    if (!compatible || !botCompatible) return;
+    selected.has(symbol) ? selected.delete(symbol) : selected.add(symbol);
+    document.querySelectorAll('.market').forEach(card => {
+      card.classList.toggle('selected', selected.has(card.querySelector('.symbol').textContent));
+    });
+    renderSelection();
+  }
+
+  function renderSelection() {
+    document.getElementById('selection').textContent = [...selected].join(', ') || 'Aucune';
+  }
+
+  function useSelection() {
+    const symbols = [...selected].join(',');
+    window.location.href = `/?symbols=${encodeURIComponent(symbols)}`;
+  }
+
+  function useWatchlist() {
+    selected = new Set(watchlist);
+    useSelection();
+  }
+
+  async function loadAutoWatchlist() {
+    document.getElementById('watch-reason').textContent = 'Sélection automatique en cours...';
+    try {
+      const r = await fetch(`/api/markets/auto-watchlist?profile=${profile}&limit=100`);
+      const data = await r.json();
+      renderWatchlist(data.watchlist || { symbols: data.symbols || [] });
+      selected = new Set(data.symbols || []);
+      renderSelection();
+    } catch (err) {
+      document.getElementById('watch-reason').textContent = 'Watchlist automatique indisponible.';
+    }
+  }
+
+  loadMarkets();
+</script>
+</body>
+</html>

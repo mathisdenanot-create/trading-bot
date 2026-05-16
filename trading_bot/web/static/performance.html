@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Bot - Performance</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg:#101214; --panel:#171a1d; --line:#2b3137; --text:#f2f5f7; --muted:#9aa4ad; --green:#4fb477; --red:#ef6b64; --blue:#6aa7ff; --amber:#d8a642; --radius:8px; }
+    body { background:var(--bg); color:var(--text); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; font-size:14px; line-height:1.5; }
+    header { padding:22px 28px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:14px; align-items:center; }
+    h1 { font-size:20px; }
+    a { color:var(--blue); text-decoration:none; }
+    main { max-width:1180px; margin:0 auto; padding:28px; display:grid; gap:18px; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px; }
+    .toolbar { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center; }
+    .tabs { display:flex; gap:6px; }
+    button { border:1px solid var(--line); background:#1d2125; color:var(--text); border-radius:var(--radius); padding:10px 13px; font-weight:800; cursor:pointer; }
+    button.active, button.primary { border-color:var(--blue); background:var(--blue); color:#07101d; }
+    .muted { color:var(--muted); }
+    .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+    .metric { background:#1d2125; border:1px solid var(--line); border-radius:var(--radius); padding:14px; }
+    .metric span { display:block; color:var(--muted); font-size:12px; margin-bottom:6px; }
+    .metric strong { font-size:24px; line-height:1.1; }
+    .positive { color:var(--green); } .negative { color:var(--red); } .warn { color:var(--amber); }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th { text-align:left; color:var(--muted); font-size:11px; text-transform:uppercase; padding:8px; border-bottom:1px solid var(--line); }
+    td { padding:9px 8px; border-bottom:1px solid rgba(255,255,255,.06); }
+    .table-wrap { overflow-x:auto; }
+    .empty { color:var(--muted); text-align:center; padding:28px; }
+    @media(max-width:900px){ .grid{grid-template-columns:1fr;} header,.toolbar{align-items:flex-start;flex-direction:column;} }
+  </style>
+  <link rel="stylesheet" href="/static/visual-refresh.css" />
+</head>
+<body>
+<header>
+  <div>
+    <h1>Historique & performance</h1>
+    <div class="muted">Vue claire des résultats paper et live, avec les métriques importantes.</div>
+  </div>
+  <div><a href="/">Configuration</a> · <a href="/dashboard">Dashboard</a> · <a href="/markets">Marchés</a> · <a href="/backtest">Backtest</a> · <a href="/live">Mode réel</a></div>
+</header>
+<main>
+  <section class="panel toolbar">
+    <div class="tabs">
+      <button class="active" onclick="setMode('paper', this)">Paper</button>
+      <button onclick="setMode('live', this)">Live</button>
+    </div>
+    <div class="tabs">
+      <button onclick="exportReport('json')">Exporter JSON</button>
+      <button onclick="exportReport('csv')">Exporter CSV</button>
+      <button class="primary" onclick="loadPerformance()">Rafraîchir</button>
+    </div>
+  </section>
+
+  <section class="grid" id="metrics">
+    <div class="metric"><span>Statut</span><strong>Chargement</strong></div>
+  </section>
+
+  <section class="panel">
+    <div class="muted" style="margin-bottom:10px">Derniers trades</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Marché</th><th>Sens</th><th>Sortie</th><th>PnL net</th><th>Durée</th><th>Fermé le</th></tr></thead>
+        <tbody id="trades"><tr><td colspan="6" class="empty">Aucun trade chargé.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script>
+  let paper = true;
+  const fmt = (n, d = 2) => Number(n || 0).toFixed(d);
+  const cls = n => Number(n) >= 0 ? 'positive' : 'negative';
+
+  function setMode(next, btn) {
+    paper = next === 'paper';
+    btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadPerformance();
+  }
+
+  async function loadPerformance() {
+    const r = await fetch(`/api/report?format=json&paper=${paper}&limit=500`);
+    const data = await r.json();
+    renderMetrics(data);
+    renderTrades(data.trades || []);
+  }
+
+  function renderMetrics(data) {
+    const s = data.summary || {};
+    const m = data.metrics || {};
+    const rows = [
+      ['PnL total', fmt(s.total_pnl_net) + ' USDT', s.total_pnl_net],
+      ['Win rate', m.win_rate == null ? '-' : fmt(m.win_rate, 1) + '%', m.win_rate || 0],
+      ['Profit factor', m.profit_factor == null ? '-' : fmt(m.profit_factor, 2), m.profit_factor || 0],
+      ['Trades', data.trade_count || 0, 0],
+      ['Meilleur trade', fmt(s.best_trade) + ' USDT', s.best_trade],
+      ['Pire trade', fmt(s.worst_trade) + ' USDT', s.worst_trade],
+      ['Drawdown net', fmt(s.max_drawdown_net) + ' USDT', s.max_drawdown_net],
+      ['Durée moyenne', fmt(s.average_hold_time_hours, 1) + 'h', 0],
+    ];
+    document.getElementById('metrics').innerHTML = rows.map(([label, value, tone]) =>
+      `<div class="metric"><span>${label}</span><strong class="${Number(tone) < 0 ? 'negative' : Number(tone) > 0 ? 'positive' : ''}">${value}</strong></div>`
+    ).join('');
+  }
+
+  function renderTrades(trades) {
+    const body = document.getElementById('trades');
+    if (!trades.length) {
+      body.innerHTML = '<tr><td colspan="6" class="empty">Aucun trade enregistré.</td></tr>';
+      return;
+    }
+    body.innerHTML = trades.map(t => {
+      const pnl = Number(t.pnl_net || 0);
+      const closed = t.exit_time || t.created_at || '-';
+      return `<tr>
+        <td><strong>${t.symbol || '-'}</strong></td>
+        <td>${t.side || '-'}</td>
+        <td>${t.exit_reason || '-'}</td>
+        <td class="${cls(pnl)}">${pnl >= 0 ? '+' : ''}${fmt(pnl)} USDT</td>
+        <td>${t.hold_time_hours == null ? '-' : fmt(t.hold_time_hours, 1) + 'h'}</td>
+        <td>${closed}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function exportReport(format) {
+    window.location.href = `/api/report?format=${format}&paper=${paper}&limit=500`;
+  }
+
+  loadPerformance();
+</script>
+</body>
+</html>

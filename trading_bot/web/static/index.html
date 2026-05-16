@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Bot - Démarrage</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #101214; --panel: #171a1d; --panel-2: #1d2125; --line: #2b3137;
+      --text: #f2f5f7; --muted: #9aa4ad; --soft: #c8d0d6;
+      --green: #4fb477; --red: #ef6b64; --amber: #d8a642; --blue: #6aa7ff;
+      --radius: 8px;
+    }
+    body {
+      min-height: 100vh; background: var(--bg); color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px; line-height: 1.5;
+    }
+    header {
+      padding: 22px 28px; border-bottom: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    }
+    h1 { font-size: 20px; font-weight: 700; letter-spacing: 0; }
+    .subtle { color: var(--muted); font-size: 13px; }
+    main { max-width: 1120px; margin: 0 auto; padding: 28px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; }
+    .stack { display: grid; gap: 16px; align-content: start; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+    .title { font-size: 13px; font-weight: 700; color: var(--soft); margin-bottom: 12px; }
+    .lead { color: var(--muted); margin-top: 4px; max-width: 620px; }
+    .wizard-head { display: grid; gap: 14px; align-content: start; }
+    .wizard-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .wizard-step { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; min-height: 66px; background: var(--panel-2); color: var(--muted); }
+    .wizard-step.active { border-color: var(--blue); color: var(--text); box-shadow: 0 0 0 1px rgba(106,167,255,.18) inset; }
+    .wizard-step.done { color: var(--green); border-color: rgba(79,180,119,.35); }
+    .wizard-step span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+    .wizard-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .wizard-nav .pill { align-self: center; min-height: 40px; }
+    .wizard-panel[hidden], .wizard-control[hidden] { display: none; }
+    .choice-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .choice {
+      border: 1px solid var(--line); background: var(--panel-2); border-radius: var(--radius);
+      padding: 14px; cursor: pointer; min-height: 104px; transition: border-color .15s, background .15s;
+    }
+    .choice:hover, .choice.active { border-color: var(--blue); background: #202934; }
+    .choice strong { display: block; font-size: 15px; margin-bottom: 6px; }
+    .choice span { color: var(--muted); font-size: 12px; display: block; }
+    .mode-row, .symbol-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
+      border-radius: var(--radius); padding: 10px 14px; cursor: pointer; font-weight: 650;
+    }
+    .pill.active { border-color: var(--blue); color: var(--blue); }
+    .pill.danger.active { border-color: var(--amber); color: var(--amber); }
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field { display: grid; gap: 6px; }
+    label { color: var(--muted); font-size: 12px; font-weight: 650; }
+    input {
+      width: 100%; background: #111417; border: 1px solid var(--line); border-radius: 6px;
+      color: var(--text); padding: 10px 12px; outline: none; font-size: 14px;
+    }
+    input:focus { border-color: var(--blue); }
+    .advanced-toggle {
+      width: 100%; border: 1px solid var(--line); background: transparent; color: var(--soft);
+      border-radius: var(--radius); padding: 10px 12px; cursor: pointer; text-align: left; font-weight: 650;
+    }
+    #advanced { display: none; }
+    #api-section { display: none; border-color: rgba(216,166,66,.55); }
+    .warning {
+      color: #f0cf8a; background: rgba(216,166,66,.1); border: 1px solid rgba(216,166,66,.3);
+      border-radius: 6px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px;
+    }
+    .summary { position: sticky; top: 18px; align-self: start; }
+    .summary-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .summary-row span:first-child { color: var(--muted); }
+    .summary-row span:last-child { font-weight: 700; text-align: right; }
+    .pretest-card { display: grid; gap: 8px; margin-top: 14px; padding: 12px; border-radius: var(--radius); border: 1px solid rgba(106,167,255,.22); background: rgba(106,167,255,.07); }
+    .pretest-card strong { font-size: 13px; }
+    .pretest-result { color: var(--muted); font-size: 13px; }
+    .preflight-card { display: grid; gap: 8px; margin-top: 14px; padding: 12px; border-radius: var(--radius); border: 1px solid rgba(216,166,66,.28); background: rgba(216,166,66,.08); }
+    .preflight-card.ok { border-color: rgba(79,180,119,.34); background: rgba(79,180,119,.08); }
+    .preflight-list { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+    .compare-card { display: grid; gap: 8px; margin-top: 14px; padding: 12px; border-radius: var(--radius); border: 1px solid rgba(106,167,255,.22); background: rgba(106,167,255,.06); }
+    .compare-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px; }
+    .compare-row:first-child { border-top: none; padding-top: 0; }
+    .compare-row span { color: var(--muted); font-size: 12px; }
+    .pretest-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .pretest-metric { background: rgba(255,255,255,.05); border-radius: 6px; padding: 8px; }
+    .pretest-metric span { display: block; color: var(--muted); font-size: 11px; }
+    .pretest-metric b { display: block; margin-top: 2px; }
+    .safety-card { margin-bottom: 14px; border: 1px solid rgba(255,255,255,.08); border-radius: var(--radius); padding: 12px; background: rgba(255,255,255,.04); }
+    .safety-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+    .safety-score { font-size: 30px; font-weight: 900; line-height: 1; }
+    .safety-bar { height: 8px; background: rgba(255,255,255,.08); border-radius: 999px; overflow: hidden; margin: 10px 0; }
+    .safety-fill { height: 100%; border-radius: 999px; width: 0%; transition: width .2s ease; }
+    .safety-good { color: var(--green); } .safety-mid { color: var(--amber); } .safety-bad { color: var(--red); }
+    .safety-good-bg { background: var(--green); } .safety-mid-bg { background: var(--amber); } .safety-bad-bg { background: var(--red); }
+    .safety-list { display: grid; gap: 6px; margin-top: 8px; color: var(--muted); font-size: 12px; }
+    #launch-btn {
+      width: 100%; margin-top: 16px; border: none; border-radius: var(--radius);
+      background: var(--green); color: #08110c; padding: 13px 16px; font-weight: 800;
+      cursor: pointer; font-size: 15px;
+    }
+    #launch-btn:disabled { opacity: .55; cursor: wait; }
+    .error { display: none; margin-top: 12px; color: #ffd0cc; background: rgba(239,107,100,.12); border: 1px solid rgba(239,107,100,.35); padding: 10px 12px; border-radius: 6px; }
+    .checklist { display: none; gap: 10px; margin-top: 12px; }
+    .check { display: flex; align-items: flex-start; gap: 10px; color: var(--soft); }
+    .check input { width: auto; margin-top: 3px; }
+    .saved-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .saved-main { display: grid; gap: 4px; min-width: 0; }
+    .saved-meta { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; padding: 18px; }
+      .choice-grid, .field-grid { grid-template-columns: 1fr; }
+      .summary { position: static; }
+    }
+  </style>
+  <link rel="stylesheet" href="/static/visual-refresh.css" />
+</head>
+<body>
+<header>
+  <div>
+    <h1>Démarrer le bot</h1>
+    <div class="lead">Choisis un niveau de risque, les paires à suivre, puis lance en simulation ou en réel.</div>
+  </div>
+  <a class="subtle" href="/markets">Marchés</a>
+  <a class="subtle" href="/dashboard">Voir le dashboard</a>
+  <a class="subtle" href="/backtest">Backtest rapide</a>
+  <a class="subtle" href="/performance">Performance</a>
+  <a class="subtle" href="/live">Mode réel</a>
+</header>
+
+<main>
+  <section class="stack">
+    <div class="panel wizard-head">
+      <div>
+        <div class="title">Assistant de configuration</div>
+        <div class="lead" id="wizard-help">Commence par choisir si le bot doit tourner en simulation ou en réel.</div>
+      </div>
+      <div class="wizard-steps" id="wizard-steps">
+        <div class="wizard-step active" data-step-label="1"><span>Étape 1</span>Mode</div>
+        <div class="wizard-step" data-step-label="2"><span>Étape 2</span>Risque</div>
+        <div class="wizard-step" data-step-label="3"><span>Étape 3</span>Marchés</div>
+        <div class="wizard-step" data-step-label="4"><span>Étape 4</span>Vérification</div>
+      </div>
+      <div class="wizard-nav">
+        <button class="pill" id="wizard-prev" onclick="previousStep()">Retour</button>
+        <button class="pill active" id="wizard-next" onclick="nextStep()">Continuer</button>
+      </div>
+    </div>
+
+    <div class="panel wizard-panel" data-step="1">
+      <div class="title">1. Mode</div>
+      <div class="mode-row">
+        <button class="pill active" data-mode="paper" onclick="setMode('paper')">Simulation</button>
+        <button class="pill danger" data-mode="live" onclick="setMode('live')">Réel</button>
+      </div>
+      <div class="checklist" id="live-checklist">
+        <label class="check"><input type="checkbox" class="live-check" onchange="renderSummary()"> Clés API sans retrait activé</label>
+        <label class="check"><input type="checkbox" class="live-check" onchange="renderSummary()"> Restriction IP configurée sur Binance</label>
+        <label class="check"><input type="checkbox" class="live-check" onchange="renderSummary()"> Futures USDT-M activés et compris</label>
+        <label class="check"><input type="checkbox" class="live-check" onchange="renderSummary()"> Telegram testé ou autre surveillance prévue</label>
+        <label class="check"><input type="checkbox" class="live-check" onchange="renderSummary()"> J’ai testé ce profil en simulation</label>
+      </div>
+    </div>
+
+    <div class="panel wizard-panel" data-step="2">
+      <div class="title">2. Profil de trading</div>
+      <div class="choice-grid">
+        <div class="choice" data-preset="safe" onclick="setPreset('safe')">
+          <strong>Prudent</strong>
+          <span>Exposition réduite, arrêts rapides, adapté pour tester.</span>
+        </div>
+        <div class="choice active" data-preset="balanced" onclick="setPreset('balanced')">
+          <strong>Équilibré</strong>
+          <span>Réglage standard pour suivre le marché sans excès.</span>
+        </div>
+        <div class="choice" data-preset="aggressive" onclick="setPreset('aggressive')">
+          <strong>Agressif</strong>
+          <span>Plus d’exposition et plus de risque. À réserver au paper.</span>
+        </div>
+      </div>
+      <div class="lead" id="custom-note" style="display:none;margin-top:12px">Profil personnalisé actif: tu as modifié les réglages avancés.</div>
+    </div>
+
+    <div class="panel wizard-panel" data-step="2">
+      <div class="title">4. Capital</div>
+      <div class="field-grid">
+        <div class="field" id="paper-balance-field">
+          <label for="paper-balance">Capital de simulation</label>
+          <input type="number" id="paper-balance" value="10000" min="100" step="100" oninput="renderSummary()">
+        </div>
+        <div class="field" id="live-capital-field">
+          <label for="live-capital">Capital réel prévu</label>
+          <input type="number" id="live-capital" value="300" min="50" step="50" oninput="renderSummary()">
+        </div>
+        <div class="field">
+          <label for="slippage">Slippage paper estimé (bps)</label>
+          <input type="number" id="slippage" value="0" min="0" max="100" step="1" oninput="renderSummary()">
+        </div>
+      </div>
+    </div>
+
+    <button class="advanced-toggle wizard-control" data-step="2" onclick="toggleAdvanced(this)">Réglages avancés pour initiés</button>
+    <div class="panel wizard-panel" data-step="2" id="advanced">
+      <div class="title">Réglages avancés</div>
+      <div class="warning">Ces paramètres changent directement l’exposition et les arrêts de sécurité.</div>
+      <div class="field-grid">
+        <div class="field"><label>Levier</label><input type="number" id="leverage" min="1" max="20" value="5" oninput="markCustom()"></div>
+        <div class="field"><label>Positions max</label><input type="number" id="max-trades" min="1" max="6" value="3" oninput="markCustom()"></div>
+        <div class="field"><label>Drawdown heure (%)</label><input type="number" id="dd-hour" value="5" min="0.1" max="50" step="0.5" oninput="markCustom()"></div>
+        <div class="field"><label>Drawdown jour (%)</label><input type="number" id="dd-day" value="10" min="0.1" max="100" step="1" oninput="markCustom()"></div>
+        <div class="field"><label>Drawdown semaine (%)</label><input type="number" id="dd-week" value="20" min="0.1" max="100" step="1" oninput="markCustom()"></div>
+        <div class="field"><label>Perte jour max (USDT)</label><input type="number" id="loss-day-usdt" value="0" min="0" step="1" oninput="markCustom()"></div>
+        <div class="field"><label>Perte semaine max (USDT)</label><input type="number" id="loss-week-usdt" value="0" min="0" step="1" oninput="markCustom()"></div>
+        <div class="field"><label>Taille de base par trade (%)</label><input type="number" id="initial-fraction" value="10" min="1" max="50" step="1" oninput="markCustom()"></div>
+        <div class="field"><label>Kelly cap (%)</label><input type="number" id="kelly-cap" value="25" min="1" max="100" step="1" oninput="markCustom()"></div>
+        <label class="check"><input type="checkbox" id="paper-shadow" checked onchange="markCustom()"> Shadow paper en live</label>
+        <label class="check"><input type="checkbox" id="bad-regime" checked onchange="markCustom()"> Pause si régime dangereux</label>
+        <label class="check"><input type="checkbox" id="auto-watchlist" onchange="markCustom()"> Watchlist auto au démarrage</label>
+        <label class="check"><input type="checkbox" id="observer-only" onchange="markCustom()"> Observer seulement</label>
+      </div>
+    </div>
+
+    <div class="panel wizard-panel" data-step="3">
+      <div class="title">3. Marchés suivis</div>
+      <div class="field-grid" style="margin-bottom:12px">
+        <div class="field">
+          <label for="custom-symbol">Ajouter un marché Futures USDT-M</label>
+          <input id="custom-symbol" placeholder="Ex: TIAUSDT" onkeydown="if(event.key === 'Enter') addCustomSymbol()">
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button class="pill" onclick="addCustomSymbol()">Ajouter</button>
+        </div>
+      </div>
+      <div class="symbol-row" id="symbol-row"></div>
+    </div>
+
+    <div class="panel wizard-panel" data-step="4">
+      <div class="title">Vérification finale</div>
+      <div class="warning">Relis le résumé à droite, lance le pré-test, puis démarre seulement si le profil correspond à ton capital.</div>
+      <div class="field-grid">
+        <div class="field"><label>Nom</label><input id="config-name" placeholder="Ex: Petit capital prudent"></div>
+        <div class="field"><label>&nbsp;</label><button class="pill" onclick="saveCurrentConfig()">Sauvegarder ce profil</button></div>
+      </div>
+      <div id="saved-configs" style="margin-top:12px" class="subtle">Aucune configuration sauvegardée.</div>
+    </div>
+
+    <div class="panel wizard-panel" data-step="4" id="api-section">
+      <div class="title">Clés Binance pour le mode réel</div>
+      <div class="warning">Utilise des clés limitées, sans retrait, et idéalement protégées par IP.</div>
+      <div class="field-grid">
+        <div class="field"><label>API Key</label><input type="password" id="api-key" autocomplete="off"></div>
+        <div class="field"><label>API Secret</label><input type="password" id="api-secret" autocomplete="off"></div>
+        <div class="field"><label>Confirmation</label><input id="live-confirm" placeholder="Tape LIVE pour confirmer"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel summary">
+    <div class="title">Résumé avant démarrage</div>
+    <div id="safety-score"></div>
+    <div id="summary"></div>
+    <div class="preflight-card" id="preflight-card">
+      <strong>Diagnostic config</strong>
+      <div class="pretest-result" id="preflight-result">Analyse l’exposition avant de lancer.</div>
+      <button class="pill" onclick="runPreflight()">Analyser le risque</button>
+    </div>
+    <div class="compare-card" id="compare-card">
+      <strong>Comparer les profils</strong>
+      <div class="pretest-result" id="compare-result">Compare Prudent, Équilibré et Agressif avec ton capital.</div>
+      <button class="pill" onclick="compareProfiles()">Comparer</button>
+    </div>
+    <div class="pretest-card">
+      <strong>Pré-test conseillé</strong>
+      <div class="pretest-result" id="pretest-result">Teste cette configuration avant de lancer, surtout avant le réel.</div>
+      <button class="pill" onclick="runPretest()">Tester cette config</button>
+    </div>
+    <button id="launch-btn" onclick="launch()">Démarrer</button>
+    <div class="error" id="error-msg"></div>
+  </aside>
+</main>
+
+<script>
+  const PRESETS = {
+    safe: { label: 'Prudent', leverage: 2, maxTrades: 1, ddHour: 2, ddDay: 4, ddWeek: 8, initial: 5, kelly: 8 },
+    balanced: { label: 'Équilibré', leverage: 5, maxTrades: 2, ddHour: 5, ddDay: 10, ddWeek: 20, initial: 10, kelly: 25 },
+    aggressive: { label: 'Agressif', leverage: 8, maxTrades: 3, ddHour: 8, ddDay: 16, ddWeek: 30, initial: 20, kelly: 35 },
+  };
+  const DEFAULT_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT', 'LINKUSDT', 'AVAXUSDT', 'LTCUSDT'];
+  const POPULAR_SYMBOLS = [
+    'BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT',
+    'DOGEUSDT', 'LINKUSDT', 'AVAXUSDT', 'LTCUSDT', 'TRXUSDT', 'DOTUSDT',
+    'BCHUSDT', 'NEARUSDT', 'UNIUSDT', 'AAVEUSDT', 'ETCUSDT', 'FILUSDT',
+    'ATOMUSDT', 'ARBUSDT', 'OPUSDT', 'INJUSDT', 'APTUSDT', 'SUIUSDT',
+    'SEIUSDT', 'FETUSDT', 'RENDERUSDT', 'ICPUSDT', 'GALAUSDT', 'SANDUSDT',
+    'APEUSDT', 'MANAUSDT', 'CRVUSDT', 'DYDXUSDT', 'WLDUSDT', 'JUPUSDT',
+    'TIAUSDT', 'PEPEUSDT', 'WIFUSDT', 'ORDIUSDT'
+  ];
+  let mode = 'paper';
+  let preset = 'balanced';
+  let customProfile = false;
+  let symbols = new Set(DEFAULT_SYMBOLS);
+  let savedConfigs = [];
+  let currentStep = 1;
+  const STEP_HELP = {
+    1: 'Choisis simulation pour tester sans argent réel, ou réel quand tout est prêt.',
+    2: 'Choisis un profil simple, puis ajuste le capital et les options avancées si besoin.',
+    3: 'Sélectionne uniquement les marchés que tu veux vraiment laisser au bot.',
+    4: 'Relis le résumé, lance le pré-test, puis démarre ou sauvegarde le profil.',
+  };
+
+  function setMode(next) {
+    mode = next;
+    document.querySelectorAll('[data-mode]').forEach(el => el.classList.toggle('active', el.dataset.mode === mode));
+    document.getElementById('live-checklist').style.display = mode === 'live' ? 'grid' : 'none';
+    document.getElementById('paper-balance-field').style.display = mode === 'paper' ? 'grid' : 'none';
+    document.getElementById('live-capital-field').style.display = mode === 'live' ? 'grid' : 'none';
+    renderSummary();
+    updateWizardView();
+  }
+
+  function setWizardStep(step) {
+    currentStep = Math.max(1, Math.min(4, step));
+    updateWizardView();
+  }
+
+  function nextStep() {
+    document.getElementById('error-msg').style.display = 'none';
+    if (currentStep === 3 && !symbols.size) {
+      showError('Sélectionne au moins un marché avant de continuer.');
+      return;
+    }
+    setWizardStep(currentStep + 1);
+  }
+
+  function previousStep() {
+    document.getElementById('error-msg').style.display = 'none';
+    setWizardStep(currentStep - 1);
+  }
+
+  function updateWizardView() {
+    document.querySelectorAll('.wizard-panel, .wizard-control').forEach(el => {
+      const step = Number(el.dataset.step || 0);
+      el.hidden = Boolean(step && step !== currentStep);
+    });
+    const apiSection = document.getElementById('api-section');
+    apiSection.style.display = currentStep === 4 && mode === 'live' ? 'block' : 'none';
+    document.querySelectorAll('[data-step-label]').forEach(el => {
+      const step = Number(el.dataset.stepLabel);
+      el.classList.toggle('active', step === currentStep);
+      el.classList.toggle('done', step < currentStep);
+    });
+    document.getElementById('wizard-help').textContent = STEP_HELP[currentStep];
+    document.getElementById('wizard-prev').disabled = currentStep === 1;
+    document.getElementById('wizard-next').hidden = currentStep === 4;
+    document.getElementById('launch-btn').style.display = currentStep === 4 ? 'block' : 'none';
+    document.querySelector('.pretest-card').style.display = currentStep === 4 ? 'grid' : 'none';
+    document.getElementById('preflight-card').style.display = currentStep === 4 ? 'grid' : 'none';
+    document.getElementById('compare-card').style.display = currentStep === 4 ? 'grid' : 'none';
+  }
+
+  function setPreset(next) {
+    preset = next;
+    customProfile = false;
+    document.getElementById('custom-note').style.display = 'none';
+    const p = PRESETS[preset];
+    document.querySelectorAll('[data-preset]').forEach(el => el.classList.toggle('active', el.dataset.preset === preset));
+    document.getElementById('leverage').value = p.leverage;
+    document.getElementById('max-trades').value = p.maxTrades;
+    document.getElementById('dd-hour').value = p.ddHour;
+    document.getElementById('dd-day').value = p.ddDay;
+    document.getElementById('dd-week').value = p.ddWeek;
+    document.getElementById('initial-fraction').value = p.initial;
+    document.getElementById('kelly-cap').value = p.kelly;
+    renderSummary();
+  }
+
+  function markCustom() {
+    customProfile = true;
+    document.querySelectorAll('[data-preset]').forEach(el => el.classList.remove('active'));
+    document.getElementById('custom-note').style.display = 'block';
+    renderSummary();
+  }
+
+  function toggleSymbol(symbol) {
+    symbols.has(symbol) ? symbols.delete(symbol) : symbols.add(symbol);
+    document.querySelectorAll('[data-symbol]').forEach(el => el.classList.toggle('active', symbols.has(el.dataset.symbol)));
+    renderSummary();
+  }
+
+  function cleanSymbol(raw) {
+    let symbol = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (symbol && !symbol.endsWith('USDT')) symbol += 'USDT';
+    return symbol;
+  }
+
+  function addCustomSymbol() {
+    const input = document.getElementById('custom-symbol');
+    const symbol = cleanSymbol(input.value);
+    if (!symbol || symbol.length < 6) return showError('Entre un symbole USDT-M valide, par exemple TIAUSDT.');
+    symbols.add(symbol);
+    if (!POPULAR_SYMBOLS.includes(symbol)) POPULAR_SYMBOLS.push(symbol);
+    input.value = '';
+    syncSymbolButtons();
+    renderSummary();
+  }
+
+  function syncSymbolButtons() {
+    const row = document.getElementById('symbol-row');
+    const all = [...new Set([...POPULAR_SYMBOLS, ...symbols])];
+    row.innerHTML = all.map(symbol =>
+      `<button class="pill ${symbols.has(symbol) ? 'active' : ''}" data-symbol="${symbol}" onclick="toggleSymbol('${symbol}')">${symbol}</button>`
+    ).join('');
+  }
+
+  function toggleAdvanced(button) {
+    const box = document.getElementById('advanced');
+    const open = box.style.display === 'block';
+    box.style.display = open ? 'none' : 'block';
+    button.textContent = open ? 'Réglages avancés pour initiés' : 'Masquer les réglages avancés';
+  }
+
+  function val(id) { return document.getElementById(id).value; }
+
+  function renderSummary() {
+    renderSafetyScore();
+    const rows = [
+      ['Mode', mode === 'paper' ? 'Simulation' : 'Réel'],
+      ['Profil', customProfile ? 'Personnalisé' : PRESETS[preset].label],
+      ['Marchés', [...symbols].join(', ') || 'Aucun'],
+      ['Capital estimé', fmtUsd(plannedCapital())],
+      ['Levier', val('leverage') + 'x'],
+      ['Positions max', val('max-trades')],
+      ['Stop jour', '-' + val('dd-day') + '%'],
+      ['Marge par trade', val('initial-fraction') + '%'],
+      ['Kelly cap', val('kelly-cap') + '%'],
+      ['Exposition estimée', estimatedExposure()],
+      ['Perte stop estimée', estimatedStopLoss()],
+      ['Slippage paper', val('slippage') + ' bps'],
+    ];
+    document.getElementById('summary').innerHTML = rows.map(([k, v]) =>
+      `<div class="summary-row"><span>${k}</span><span>${v}</span></div>`
+    ).join('');
+    updateWizardView();
+  }
+
+  function renderSafetyScore() {
+    const data = computeSafetyScore();
+    const tone = data.score >= 75 ? 'good' : data.score >= 50 ? 'mid' : 'bad';
+    document.getElementById('safety-score').innerHTML = `<div class="safety-card">
+      <div class="safety-head">
+        <div><strong>Score sécurité</strong><div class="muted">${data.label}</div></div>
+        <div class="safety-score safety-${tone}">${data.score}</div>
+      </div>
+      <div class="safety-bar"><div class="safety-fill safety-${tone}-bg" style="width:${data.score}%"></div></div>
+      <div class="safety-list">${data.notes.map(n => `<div>${escapeHtml(n)}</div>`).join('')}</div>
+    </div>`;
+  }
+
+  function computeSafetyScore() {
+    let score = 100;
+    const notes = [];
+    const leverage = Number(val('leverage') || 1);
+    const initial = Number(val('initial-fraction') || 0);
+    const maxTrades = Number(val('max-trades') || 1);
+    const ddDay = Number(val('dd-day') || 0);
+    const marketCount = symbols.size;
+    if (mode === 'live') { score -= 18; notes.push('Mode réel: argent engagé, surveillance nécessaire.'); }
+    else notes.push('Simulation active: aucun argent réel engagé.');
+    if (leverage > 5) { score -= (leverage - 5) * 3; notes.push(`Levier ${leverage}x: exposition plus sensible.`); }
+    if (initial > 10) { score -= (initial - 10) * 2; notes.push(`Marge/trade ${initial}%: taille élevée pour commencer.`); }
+    if (maxTrades > 2) { score -= (maxTrades - 2) * 5; notes.push(`${maxTrades} positions possibles: risque cumulé plus fort.`); }
+    if (ddDay > 10) { score -= (ddDay - 10); notes.push(`Stop jour à -${ddDay}%: perte journalière autorisée large.`); }
+    if (marketCount > 10) { score -= (marketCount - 10) * 2; notes.push(`${marketCount} marchés: plus d'opportunités, mais plus de bruit.`); }
+    if (preset === 'safe' && !customProfile) { score += 5; notes.push('Preset prudent: bon choix pour démarrer.'); }
+    if (preset === 'aggressive' && !customProfile) { score -= 12; notes.push('Preset agressif: à réserver aux tests paper.'); }
+    score = Math.max(0, Math.min(100, Math.round(score)));
+    const label = score >= 75 ? 'Profil prudent' : score >= 50 ? 'Profil à surveiller' : 'Profil risqué';
+    return { score, label, notes: notes.slice(0, 4) };
+  }
+
+  function showError(message) {
+    const el = document.getElementById('error-msg');
+    el.textContent = message;
+    el.style.display = 'block';
+  }
+
+  function estimatedExposure() {
+    const capital = plannedCapital();
+    const margin = capital * Number(val('initial-fraction') || 0) / 100;
+    const notional = margin * Number(val('leverage') || 1);
+    return fmtUsd(notional);
+  }
+
+  function estimatedStopLoss() {
+    const capital = plannedCapital();
+    const margin = capital * Number(val('initial-fraction') || 0) / 100;
+    const maxTrades = Number(val('max-trades') || 1);
+    const roughRisk = margin * 0.04 * maxTrades;
+    return '~' + fmtUsd(roughRisk);
+  }
+
+  function plannedCapital() {
+    const source = mode === 'paper' ? val('paper-balance') : val('live-capital');
+    return Number(source || 0);
+  }
+
+  function fmtUsd(value) {
+    if (!Number.isFinite(value)) return '-';
+    return Math.round(value) + ' USDT';
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
+  function validate() {
+    if (!symbols.size) return 'Sélectionne au moins un marché.';
+    const ddHour = parseFloat(val('dd-hour'));
+    const ddDay = parseFloat(val('dd-day'));
+    const ddWeek = parseFloat(val('dd-week'));
+    if (!(0 < ddHour && ddHour < ddDay && ddDay < ddWeek)) {
+      return 'Les arrêts de perte doivent respecter: heure < jour < semaine.';
+    }
+    if (mode === 'live' && (!val('api-key').trim() || !val('api-secret').trim())) {
+      return 'Les clés Binance sont nécessaires pour le mode réel.';
+    }
+    if (mode === 'live' && val('live-confirm') !== 'LIVE') {
+      return 'Tape LIVE dans le champ de confirmation avant de lancer en réel.';
+    }
+    if (mode === 'live' && ![...document.querySelectorAll('.live-check')].every(c => c.checked)) {
+      return 'Valide la checklist de sécurité avant le mode réel.';
+    }
+    if (mode === 'live' && preset === 'aggressive' && !customProfile) {
+      return 'Le profil agressif est bloqué en réel. Passe en simulation ou personnalise les réglages.';
+    }
+    if (mode === 'live' && parseFloat(val('initial-fraction')) > 10) {
+      return 'En réel, limite la taille de base à 10% maximum pour commencer.';
+    }
+    if (Number(val('paper-balance')) < 100) {
+      return 'Le capital de simulation doit être au minimum de 100 USDT.';
+    }
+    if (Number(val('live-capital')) < 50) {
+      return 'Le capital réel prévu doit être au minimum de 50 USDT.';
+    }
+    if (Number(val('slippage')) < 0 || Number(val('slippage')) > 100) {
+      return 'Le slippage paper doit rester entre 0 et 100 bps.';
+    }
+    return '';
+  }
+
+  function liveChecklistReady() {
+    return [...document.querySelectorAll('.live-check')].every(c => c.checked);
+  }
+
+  async function launch() {
+    document.getElementById('error-msg').style.display = 'none';
+    const error = validate();
+    if (error) return showError(error);
+    const btn = document.getElementById('launch-btn');
+    btn.disabled = true;
+    btn.textContent = 'Démarrage...';
+    const payload = currentPayload();
+    try {
+      const resp = await fetch('/api/bot/start', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      if (data.error) {
+        btn.disabled = false; btn.textContent = 'Démarrer';
+        showError(data.error);
+      } else {
+        document.getElementById('api-key').value = '';
+        document.getElementById('api-secret').value = '';
+        document.getElementById('live-confirm').value = '';
+        window.location.href = '/dashboard';
+      }
+    } catch (err) {
+      btn.disabled = false; btn.textContent = 'Démarrer';
+      showError('Impossible de contacter le serveur.');
+    }
+  }
+
+  async function runPretest() {
+    const box = document.getElementById('pretest-result');
+    const firstSymbol = [...symbols][0];
+    if (!firstSymbol) {
+      box.textContent = 'Sélectionne au moins un marché avant le pré-test.';
+      return;
+    }
+    box.textContent = 'Pré-test en cours...';
+    const payload = {
+      symbol: firstSymbol,
+      capital: plannedCapital(),
+      leverage: parseInt(val('leverage')),
+      initial_position_fraction: parseFloat(val('initial-fraction')) / 100,
+      slippage_bps: parseFloat(val('slippage') || '0'),
+      candle_limit: 300,
+    };
+    try {
+      const resp = await fetch('/api/backtest/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      const tradeCount = data.trade_count ?? 0;
+      const pnl = Number(data.total_pnl ?? 0);
+      const warning = data.warning ? `<div class="warn">${escapeHtml(data.warning)}</div>` : '';
+      box.innerHTML = `<div class="pretest-grid">
+        <div class="pretest-metric"><span>Marché testé</span><b>${escapeHtml(firstSymbol)}</b></div>
+        <div class="pretest-metric"><span>Trades simulés</span><b>${tradeCount}</b></div>
+        <div class="pretest-metric"><span>PnL estimé</span><b class="${pnl >= 0 ? 'safety-good' : 'safety-bad'}">${pnl.toFixed(2)} USDT</b></div>
+        <div class="pretest-metric"><span>Drawdown max</span><b>${Number(data.max_drawdown || 0).toFixed(2)}%</b></div>
+      </div>${warning}`;
+    } catch (err) {
+      box.textContent = 'Pré-test indisponible pour le moment.';
+    }
+  }
+
+  async function runPreflight() {
+    const box = document.getElementById('preflight-result');
+    const card = document.getElementById('preflight-card');
+    box.textContent = 'Analyse en cours...';
+    card.classList.remove('ok');
+    try {
+      const resp = await fetch('/api/config/preflight', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(currentPayload()),
+      });
+      const data = await resp.json();
+      card.classList.toggle('ok', Boolean(data.ok));
+      const warnings = (data.warnings || []).map(w => `<div>${escapeHtml(w)}</div>`).join('');
+      const suggestions = (data.suggestions || []).map(s => `<div>${escapeHtml(s)}</div>`).join('');
+      box.innerHTML = `<div class="pretest-grid">
+        <div class="pretest-metric"><span>Marge/trade</span><b>${Number(data.margin_per_trade || 0).toFixed(2)} USDT</b></div>
+        <div class="pretest-metric"><span>Exposition/trade</span><b>${Number(data.exposure_per_trade || 0).toFixed(2)} USDT</b></div>
+        <div class="pretest-metric"><span>Perte stop approx.</span><b>${Number(data.rough_stop_loss || 0).toFixed(2)} USDT</b></div>
+        <div class="pretest-metric"><span>Marchés</span><b>${(data.symbols || []).length}</b></div>
+      </div>
+      <div class="preflight-list">${warnings || suggestions}</div>`;
+    } catch (err) {
+      box.textContent = 'Diagnostic indisponible pour le moment.';
+    }
+  }
+
+  async function compareProfiles() {
+    const box = document.getElementById('compare-result');
+    box.textContent = 'Comparaison en cours...';
+    try {
+      const resp = await fetch('/api/config/compare-profiles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ capital: plannedCapital() }),
+      });
+      const data = await resp.json();
+      box.innerHTML = (data.profiles || []).map(p => `<div class="compare-row">
+        <div><strong>${escapeHtml(p.profile)}</strong><span>${p.leverage}x · ${Math.round(p.initial_position_fraction * 100)}% · ${p.max_concurrent_trades} position(s)</span></div>
+        <div><strong>${Number(p.exposure_per_trade || 0).toFixed(0)} USDT</strong><span>stop ~${Number(p.rough_stop_loss || 0).toFixed(2)}</span></div>
+      </div>`).join('');
+    } catch (err) {
+      box.textContent = 'Comparaison indisponible pour le moment.';
+    }
+  }
+
+  function currentPayload() {
+    return {
+      mode,
+      risk_preset: customProfile ? 'custom' : preset,
+      symbols: [...symbols].join(','),
+      leverage: parseInt(val('leverage')),
+      max_concurrent_trades: parseInt(val('max-trades')),
+      max_drawdown_hour: parseFloat(val('dd-hour')),
+      max_drawdown_day: parseFloat(val('dd-day')),
+      max_drawdown_week: parseFloat(val('dd-week')),
+      max_daily_loss_usdt: parseFloat(val('loss-day-usdt') || '0'),
+      max_weekly_loss_usdt: parseFloat(val('loss-week-usdt') || '0'),
+      kelly_cap: parseFloat(val('kelly-cap')) / 100,
+      initial_position_fraction: parseFloat(val('initial-fraction')) / 100,
+      margin_util_cap: 0.80,
+      paper_balance: parseFloat(val('paper-balance') || '10000'),
+      planned_live_capital: parseFloat(val('live-capital') || '300'),
+      paper_slippage_bps: parseFloat(val('slippage') || '0'),
+      paper_shadow_live: document.getElementById('paper-shadow').checked,
+      no_trade_bad_regime: document.getElementById('bad-regime').checked,
+      auto_watchlist: document.getElementById('auto-watchlist').checked,
+      observer_only: document.getElementById('observer-only').checked,
+      live_readiness_confirmed: mode !== 'live' || liveChecklistReady(),
+      live_confirmation: val('live-confirm'),
+      api_key: val('api-key'),
+      api_secret: val('api-secret'),
+    };
+  }
+
+  async function saveCurrentConfig() {
+    const name = document.getElementById('config-name').value.trim();
+    if (!name) return showError('Donne un nom à la configuration.');
+    const config = currentPayload();
+    delete config.api_key;
+    delete config.api_secret;
+    delete config.live_confirmation;
+    await fetch('/api/configs', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, config }),
+    });
+    document.getElementById('config-name').value = '';
+    await loadSavedConfigs();
+  }
+
+  async function loadSavedConfigs() {
+    try {
+      const r = await fetch('/api/configs');
+      if (!r.ok) return;
+      const configs = await r.json();
+      savedConfigs = Array.isArray(configs) ? configs : [];
+      const box = document.getElementById('saved-configs');
+      if (!savedConfigs.length) {
+        box.textContent = 'Aucune configuration sauvegardée.';
+        return;
+      }
+      box.innerHTML = savedConfigs.map((c, i) => `<div class="saved-row">
+        <div class="saved-main">
+          <strong>${escapeHtml(c.name)}</strong>
+          <span class="saved-meta">${savedConfigSummary(c.config || {})}</span>
+        </div>
+        <button class="pill" onclick="applySavedConfigByIndex(${i})">Charger</button>
+        <button class="pill" onclick="deleteSavedConfigByIndex(${i})">Supprimer</button>
+      </div>`).join('');
+    } catch (err) {}
+  }
+
+  function savedConfigSummary(cfg) {
+    const cfgMode = cfg.mode === 'live' ? 'Réel' : 'Simulation';
+    const cfgPreset = cfg.risk_preset === 'custom' ? 'Personnalisé' : (PRESETS[cfg.risk_preset]?.label || 'Équilibré');
+    const cfgSymbols = String(cfg.symbols || DEFAULT_SYMBOLS.join(',')).split(',').filter(Boolean).join(', ');
+    const cfgCapital = cfg.mode === 'live' ? (cfg.planned_live_capital || 300) : (cfg.paper_balance || 10000);
+    return `${cfgMode} · ${cfgPreset} · ${cfgSymbols} · ${fmtUsd(Number(cfgCapital))}`;
+  }
+
+  function applySavedConfigByIndex(index) {
+    const item = savedConfigs[index];
+    if (item?.config) applySavedConfig(item.config);
+  }
+
+  async function deleteSavedConfigByIndex(index) {
+    const item = savedConfigs[index];
+    if (item?.name) await deleteSavedConfig(item.name);
+  }
+
+  async function deleteSavedConfig(name) {
+    await fetch('/api/configs/' + encodeURIComponent(name), { method: 'DELETE' });
+    await loadSavedConfigs();
+  }
+
+  function applySavedConfig(cfg) {
+    setMode(cfg.mode || 'paper');
+    preset = cfg.risk_preset || 'custom';
+    customProfile = preset === 'custom';
+    symbols = new Set((cfg.symbols || DEFAULT_SYMBOLS.join(',')).split(',').filter(Boolean));
+    syncSymbolButtons();
+    document.getElementById('leverage').value = cfg.leverage || 5;
+    document.getElementById('max-trades').value = cfg.max_concurrent_trades || 2;
+    document.getElementById('dd-hour').value = cfg.max_drawdown_hour || 5;
+    document.getElementById('dd-day').value = cfg.max_drawdown_day || 10;
+    document.getElementById('dd-week').value = cfg.max_drawdown_week || 20;
+    document.getElementById('loss-day-usdt').value = cfg.max_daily_loss_usdt || 0;
+    document.getElementById('loss-week-usdt').value = cfg.max_weekly_loss_usdt || 0;
+    document.getElementById('initial-fraction').value = Math.round((cfg.initial_position_fraction || .10) * 100);
+    document.getElementById('kelly-cap').value = Math.round((cfg.kelly_cap || .25) * 100);
+    document.getElementById('paper-balance').value = cfg.paper_balance || 10000;
+    document.getElementById('live-capital').value = cfg.planned_live_capital || 300;
+    document.getElementById('slippage').value = cfg.paper_slippage_bps || 0;
+    document.getElementById('paper-shadow').checked = cfg.paper_shadow_live !== false;
+    document.getElementById('bad-regime').checked = cfg.no_trade_bad_regime !== false;
+    document.getElementById('auto-watchlist').checked = Boolean(cfg.auto_watchlist);
+    document.getElementById('observer-only').checked = Boolean(cfg.observer_only);
+    document.getElementById('api-key').value = '';
+    document.getElementById('api-secret').value = '';
+    document.getElementById('live-confirm').value = '';
+    document.getElementById('custom-note').style.display = customProfile ? 'block' : 'none';
+    document.querySelectorAll('[data-preset]').forEach(el => el.classList.toggle('active', el.dataset.preset === preset && !customProfile));
+    renderSummary();
+  }
+
+  setPreset('balanced');
+  setMode('paper');
+  syncSymbolButtons();
+  setWizardStep(1);
+  const urlSymbols = new URLSearchParams(window.location.search).get('symbols');
+  if (urlSymbols) {
+    symbols = new Set(urlSymbols.split(',').map(s => s.trim().toUpperCase()).filter(Boolean));
+    syncSymbolButtons();
+    renderSummary();
+  }
+  loadSavedConfigs();
+</script>
+</body>
+</html>

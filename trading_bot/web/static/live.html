@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Bot - Mode réel</title>
+  <style>
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+    :root { --bg:#101214; --panel:#171a1d; --line:#2b3137; --text:#f2f5f7; --muted:#9aa4ad; --green:#4fb477; --red:#ef6b64; --blue:#6aa7ff; --amber:#d8a642; --radius:8px; }
+    body { background:var(--bg); color:var(--text); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; font-size:14px; line-height:1.5; }
+    header { padding:22px 28px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:14px; align-items:center; }
+    h1 { font-size:20px; }
+    a { color:var(--blue); text-decoration:none; }
+    main { max-width:1120px; margin:0 auto; padding:28px; display:grid; gap:18px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px; }
+    .title { color:var(--text); font-size:12px; text-transform:uppercase; letter-spacing:.08em; font-weight:900; margin-bottom:12px; }
+    .muted { color:var(--muted); }
+    .status { display:grid; gap:10px; }
+    .row { display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid rgba(255,255,255,.06); padding:9px 0; }
+    .row:last-child { border-bottom:none; }
+    .ok { color:var(--green); font-weight:900; } .bad { color:var(--red); font-weight:900; } .warn { color:var(--amber); font-weight:900; }
+    code { display:block; white-space:pre-wrap; background:#111417; border:1px solid var(--line); border-radius:var(--radius); padding:12px; color:var(--text); }
+    .check { display:flex; gap:10px; align-items:flex-start; padding:7px 0; color:var(--muted); }
+    .check span { width:10px; height:10px; border-radius:50%; background:var(--green); margin-top:6px; flex:0 0 auto; }
+    button { border:1px solid var(--blue); background:var(--blue); color:#07101d; border-radius:var(--radius); padding:10px 13px; font-weight:900; cursor:pointer; }
+    @media(max-width:900px){ .grid{grid-template-columns:1fr;} header{align-items:flex-start;flex-direction:column;} }
+  </style>
+  <link rel="stylesheet" href="/static/visual-refresh.css" />
+</head>
+<body>
+<header>
+  <div>
+    <h1>Mode réel / VPS</h1>
+    <div class="muted">Prépare le passage réel sans chercher les commandes partout.</div>
+  </div>
+  <div><a href="/">Configuration</a> · <a href="/dashboard">Dashboard</a> · <a href="/performance">Performance</a></div>
+</header>
+<main>
+  <section class="grid">
+    <div class="panel">
+      <div class="title">État actuel</div>
+      <div class="status" id="status-box">
+        <div class="muted">Chargement...</div>
+      </div>
+      <button style="margin-top:14px" onclick="loadStatus()">Rafraîchir</button>
+    </div>
+    <div class="panel">
+      <div class="title">Checklist live</div>
+      <label class="check"><span></span>Clés API Binance sans retrait.</label>
+      <label class="check"><span></span>Restriction IP activée si possible.</label>
+      <label class="check"><span></span>Futures USDT-M activés et compris.</label>
+      <label class="check"><span></span>Telegram testé depuis le dashboard.</label>
+      <label class="check"><span></span>Profil testé en simulation et rapport exporté.</label>
+      <label class="check"><span></span>Panic button visible et compris.</label>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="panel">
+      <div class="title">Tunnel SSH recommandé</div>
+      <code>ssh -L 8000:127.0.0.1:8000 root@IP_DU_VPS</code>
+      <div class="muted" style="margin-top:10px">Ensuite ouvrir http://127.0.0.1:8000 sur ton ordinateur.</div>
+    </div>
+    <div class="panel">
+      <div class="title">Service VPS</div>
+      <code>systemctl status trading_bot
+systemctl restart trading_bot
+journalctl -u trading_bot -f</code>
+    </div>
+  </section>
+</main>
+<script>
+  async function loadStatus() {
+    const box = document.getElementById('status-box');
+    try {
+      const [statusResp, tgResp] = await Promise.all([
+        fetch('/api/status'),
+        fetch('/api/telegram/config'),
+      ]);
+      const data = await statusResp.json();
+      const tg = await tgResp.json();
+      const health = data.health || {};
+      const runtime = data.runtime || {};
+      const mode = data.mode === 'live' ? 'Réel' : 'Simulation';
+      box.innerHTML = [
+        ['Mode', mode, data.mode === 'live' ? 'warn' : 'ok'],
+        ['Bot', data.bot_state || 'idle', data.bot_state === 'running' ? 'ok' : 'warn'],
+        ['Tâche runtime', runtime.task_active ? 'Active' : 'Arrêtée', runtime.task_active ? 'ok' : 'warn'],
+        ['Instance bot', runtime.instance_active ? 'Active' : 'Inactive', runtime.instance_active ? 'ok' : 'warn'],
+        ['Données marché', health.data_fresh ? 'OK' : 'À vérifier', health.data_fresh ? 'ok' : 'bad'],
+        ['Connexion exchange', health.websocket_alive ? 'OK' : 'À vérifier', health.websocket_alive ? 'ok' : 'bad'],
+        ['Protection risque', health.balance_consistent && health.margin_sufficient ? 'Active' : 'À vérifier', health.balance_consistent && health.margin_sufficient ? 'ok' : 'bad'],
+        ['Telegram', tg.token_set && tg.chat_id_set ? 'Configuré' : 'Non configuré', tg.token_set && tg.chat_id_set ? 'ok' : 'warn'],
+        ['Dernière erreur', runtime.last_error || 'Aucune', runtime.last_error ? 'bad' : 'ok'],
+      ].map(([k, v, c]) => `<div class="row"><span>${k}</span><strong class="${c}">${v}</strong></div>`).join('');
+    } catch (err) {
+      box.innerHTML = '<div class="bad">Impossible de charger le statut.</div>';
+    }
+  }
+  loadStatus();
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+# Kelly & sizing
+KELLY_CAP_DEFAULT: float = 0.25
+INITIAL_KELLY_FRACTION: float = 0.02
+MIN_POSITION_USDT: float = 10.0
+PORTFOLIO_HEAT_MAX: float = 0.06
+
+# Signal thresholds
+BB_PERIOD: int = 20
+BB_STD: float = 2.0
+RSI_PERIOD: int = 14
+RSI_OVERSOLD: float = 35.0
+RSI_OVERBOUGHT: float = 65.0
+EMA_HTF_PERIOD: int = 200
+ATR_PERIOD: int = 14
+ATR_MA_PERIOD: int = 50
+ATR_RATIO_MIN: float = 0.5
+ATR_RATIO_MAX: float = 2.0
+OBI_THRESHOLD: float = 0.60
+VOLUME_CONFIRMATION_MULT: float = 1.2
+VOLUME_MA_PERIOD: int = 20
+CONFLUENCE_THRESHOLD: int = 7
+MIN_VOLUME_24H_DEFAULT: float = 100_000_000.0
+
+# Stops & exits
+SL_ATR_MULT: float = 1.0
+TP_ATR_MULT: float = 1.5
+BREAKEVEN_ATR_TRIGGER: float = 0.5
+TRAIL_ATR_TRIGGER: float = 1.0
+TRAIL_ATR_DISTANCE: float = 0.5
+PARTIAL_EXIT_ATR_TRIGGER: float = 0.75
+PARTIAL_EXIT_RATIO: float = 0.33
+MAX_HOLD_HOURS: int = 8
+NO_AVERAGE_DOWN_ATR_MULT: float = 2.0
+
+# Funding rate filters
+FUNDING_LONG_BLOCK: float = 0.0005
+FUNDING_SHORT_BLOCK: float = -0.0005
+FUNDING_LONG_EXIT: float = 0.0007
+FUNDING_SHORT_EXIT: float = -0.0007
+
+# Market structure filters
+OI_DECLINE_THRESHOLD: float = 0.10
+LS_RATIO_MAX: float = 3.0
+LS_RATIO_MIN: float = 0.33
+BASIS_MAX_PCT: float = 0.003
+BASIS_MIN_PCT: float = -0.003
+
+# Spread filters (per symbol)
+SPREAD_THRESHOLDS: dict[str, float] = {
+    "BTCUSDT": 0.0005,
+    "ETHUSDT": 0.0008,
+    "SOLUSDT": 0.0010,
+    "BNBUSDT": 0.0010,
+    "XRPUSDT": 0.0012,
+    "ADAUSDT": 0.0015,
+    "DOGEUSDT": 0.0015,
+    "LINKUSDT": 0.0015,
+    "AVAXUSDT": 0.0015,
+    "LTCUSDT": 0.0012,
+    "TRXUSDT": 0.0015,
+    "DOTUSDT": 0.0015,
+    "BCHUSDT": 0.0015,
+    "NEARUSDT": 0.0018,
+    "UNIUSDT": 0.0018,
+    "AAVEUSDT": 0.0018,
+    "ETCUSDT": 0.0018,
+    "FILUSDT": 0.0018,
+    "ATOMUSDT": 0.0018,
+    "ARBUSDT": 0.0018,
+    "OPUSDT": 0.0018,
+    "INJUSDT": 0.0020,
+    "APTUSDT": 0.0020,
+    "SUIUSDT": 0.0020,
+    "SEIUSDT": 0.0020,
+    "FETUSDT": 0.0020,
+    "RENDERUSDT": 0.0020,
+    "ICPUSDT": 0.0020,
+    "GALAUSDT": 0.0022,
+    "SANDUSDT": 0.0022,
+    "APEUSDT": 0.0022,
+    "MANAUSDT": 0.0022,
+    "CRVUSDT": 0.0022,
+    "DYDXUSDT": 0.0022,
+    "WLDUSDT": 0.0022,
+    "JUPUSDT": 0.0022,
+    "TIAUSDT": 0.0022,
+    "PEPEUSDT": 0.0025,
+    "WIFUSDT": 0.0025,
+    "ORDIUSDT": 0.0025,
+    "DEFAULT": 0.001,
+}
+
+# Margin & leverage
+MARGIN_AVAILABLE_MIN: float = 0.20
+LIQ_PRICE_ATR_WARN: float = 1.5
+LIQ_PRICE_PCT_WARN: float = 0.03
+
+# Execution
+MAX_RETRIES: int = 3
+BACKOFF_BASE: float = 1.0
+FILL_TIMEOUT_SECS: float = 3.0
+PARTIAL_FILL_THRESHOLD: float = 0.95
+WS_RECONNECT_MAX: int = 5
+WS_RECONNECT_BACKOFF: float = 2.0
+RATE_LIMIT_REST_PER_MIN: int = 1200
+RATE_LIMIT_WARN_PCT: float = 0.80
+
+# Fees (Binance Futures)
+FEE_TAKER: float = 0.0005
+FEE_MAKER: float = 0.0002
+
+# Paper trading
+PAPER_INITIAL_BALANCE_USDT: float = 10_000.0
+PAPER_SLIPPAGE_BPS: float = 0.0
+
+# Circuit breakers
+CONSECUTIVE_LOSS_MAX: int = 3
+MAX_TRADES_PER_HOUR: int = 4
+MAX_TRADES_PER_DAY: int = 12
+KELLY_COOLDOWN_FACTOR: float = 0.5
+CONFLUENCE_COOLDOWN: int = 9
+COOLDOWN_HOURS: int = 24
+BLACK_SWAN_DROP_PCT: float = 0.30  # ≥30% drop in a single cycle OR vs daily start → permanent halt
+
+# Health check
+HEALTH_CHECK_INTERVAL_SECS: int = 60
+DATA_STALENESS_MAX_SECS: int = 30
+TRAILING_STOP_RECALC_SECS: int = 30
+
+# Maintenance blackout
+FRIDAY_BLACKOUT_START_UTC: tuple[int, int] = (0, 0)
+FRIDAY_BLACKOUT_END_UTC: tuple[int, int] = (0, 30)
+MAINTENANCE_BUFFER_MINS: int = 30
+
+# Logging
+LOG_MAX_BYTES: int = 50 * 1024 * 1024
+LOG_BACKUP_COUNT: int = 10
+
+# Market impact
+MARKET_IMPACT_MAX_PCT: float = 0.001
+MARKET_IMPACT_SIZE_REDUCTION: float = 0.50
+ORDER_BOOK_DEPTH_LEVELS: int = 10

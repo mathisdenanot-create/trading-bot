@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Bot - Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #101214; --panel: #171a1d; --panel-2: #1d2125; --line: #2b3137;
+      --text: #f2f5f7; --muted: #9aa4ad; --soft: #c8d0d6;
+      --green: #4fb477; --red: #ef6b64; --amber: #d8a642; --blue: #6aa7ff;
+      --radius: 8px;
+    }
+    html { overflow-y: scroll; }
+    body { background: var(--bg); color: var(--text); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.5; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 24px; border-bottom: 1px solid var(--line); }
+    h1 { font-size: 20px; font-weight: 750; letter-spacing: 0; }
+    main { max-width: 1280px; margin: 0 auto; padding: 22px; display: grid; gap: 18px; }
+    main, header, section, .panel, .top, .grid-2, .grid-4, .table-wrap { min-width: 0; }
+    .top { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, .9fr); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; overflow: hidden; }
+    .title { color: var(--soft); font-size: 13px; font-weight: 750; margin-bottom: 12px; }
+    .muted { color: var(--muted); }
+    .hero { min-height: 218px; display: grid; align-content: space-between; gap: 24px; }
+    .next-action { border-top: 1px solid rgba(255,255,255,.06); border-bottom: 1px solid rgba(255,255,255,.06); padding: 16px 0; }
+    .next-action strong { display: block; margin-bottom: 5px; }
+    .state-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .state-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); }
+    .state-dot.running { background: var(--green); box-shadow: 0 0 16px rgba(79,180,119,.42); }
+    .state-dot.halted { background: var(--red); box-shadow: 0 0 16px rgba(239,107,100,.42); }
+    .state-dot.stopped, .state-dot.idle { background: var(--muted); }
+    .state-title { font-size: 30px; font-weight: 800; letter-spacing: 0; }
+    .state-copy { margin-top: 8px; color: var(--muted); max-width: 680px; overflow-wrap: anywhere; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    button, .button {
+      border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel-2);
+      color: var(--text); padding: 9px 13px; cursor: pointer; text-decoration: none; font-weight: 700;
+    }
+    .danger { border-color: rgba(239,107,100,.55); color: #ffb8b3; }
+    .primary { background: var(--blue); color: #07101d; border-color: var(--blue); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .metric-label { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .metric-value { font-size: 24px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .positive { color: var(--green); }
+    .negative { color: var(--red); }
+    .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 750; background: #23282d; color: var(--soft); }
+    .badge.paper { color: var(--blue); background: rgba(106,167,255,.12); }
+    .badge.live { color: var(--green); background: rgba(79,180,119,.12); }
+    .health { display: grid; gap: 10px; }
+    .health-row, .reason-row, .activity-row, .decision-row, .notification-row { display: flex; justify-content: space-between; gap: 14px; border-bottom: 1px solid rgba(255,255,255,.06); padding: 9px 0; min-width: 0; }
+    .health-row:last-child, .reason-row:last-child, .activity-row:last-child, .decision-row:last-child, .notification-row:last-child { border-bottom: none; }
+    .ok { color: var(--green); font-weight: 750; }
+    .bad { color: var(--red); font-weight: 750; }
+    .notification-row { align-items: flex-start; border-left: 3px solid var(--blue); padding-left: 10px; }
+    .notification-row.warning { border-left-color: var(--amber); }
+    .notification-row.danger { border-left-color: var(--red); }
+    .notification-row.profit { border-left-color: var(--green); }
+    .notification-main { display: grid; gap: 3px; min-width: 0; }
+    .notification-main strong { font-size: 13px; }
+    .notification-main span { color: var(--muted); }
+    .notification-meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .activity-row.info span:last-child { color: var(--blue); }
+    .activity-row.trade span:last-child, .activity-row.profit span:last-child { color: var(--green); }
+    .activity-row.warning span:last-child { color: var(--amber); }
+    .activity-row.panic span:last-child, .activity-row.danger span:last-child { color: var(--red); }
+    .decision-row { align-items: flex-start; }
+    .decision-main { display: grid; gap: 3px; min-width: 0; }
+    .decision-details { color: var(--muted); font-size: 12px; }
+    .decision-meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .decision-kind { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .decision-row.signal .decision-kind, .decision-row.manage .decision-kind { color: var(--green); }
+    .decision-row.filter .decision-kind, .decision-row.blocked .decision-kind { color: var(--red); }
+    .decision-row.wait .decision-kind { color: var(--amber); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+    th { text-align: left; color: var(--muted); font-size: 11px; letter-spacing: .5px; text-transform: uppercase; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+    td { padding: 10px; border-bottom: 1px solid rgba(255,255,255,.05); }
+    th, td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    td strong { overflow-wrap: anywhere; }
+    .empty { color: var(--muted); text-align: center; padding: 28px; white-space: normal; }
+    .table-wrap { overflow-x: auto; scrollbar-gutter: stable; }
+    .positions-wrap { min-height: 136px; }
+    .trades-wrap { min-height: 154px; }
+    .side-long { color: var(--green); font-weight: 750; }
+    .side-short { color: var(--red); font-weight: 750; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .tab.active { background: var(--blue); color: #08111f; border-color: var(--blue); }
+    #capital-chart { height: 172px; min-height: 172px; }
+    .stable-list { min-height: 176px; max-height: 260px; overflow-y: auto; scrollbar-gutter: stable; }
+    #health-box { min-height: 132px; }
+    #config-summary { min-height: 174px; }
+    #next-action, .config-row strong, .reason-row span, .activity-row span:last-child, .notification-main span, .decision-details { min-width: 0; overflow-wrap: anywhere; }
+    .config-list { display: grid; gap: 8px; }
+    .config-row { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); }
+    .config-row strong { color: var(--text); text-align: right; }
+    .tg-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    input { background: #111417; border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 9px 10px; width: 100%; }
+    label { color: var(--muted); font-size: 12px; display: grid; gap: 5px; }
+    .toggle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+    .toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--soft); }
+    .toggle input { width: auto; }
+    #tg-result { margin-left: 8px; font-size: 13px; }
+    @media (max-width: 980px) { .top, .grid-2, .grid-4 { grid-template-columns: 1fr; } header { align-items: flex-start; flex-direction: column; } }
+  </style>
+  <link rel="stylesheet" href="/static/visual-refresh.css" />
+</head>
+<body>
+<header>
+  <div>
+    <h1>Trading Bot</h1>
+    <div class="muted">Vue simple: état, performance, risque et prochaines actions.</div>
+  </div>
+  <div class="actions">
+    <a class="button" href="/">Configuration</a>
+    <a class="button" href="/markets">Marchés</a>
+    <a class="button" href="/backtest">Backtest</a>
+    <a class="button" href="/performance">Performance</a>
+    <a class="button" href="/live">Mode réel</a>
+    <button id="stop-btn" class="danger" onclick="stopBot()">Arrêter</button>
+    <button id="panic-btn" class="danger" onclick="panicStop()">Tout fermer</button>
+  </div>
+</header>
+
+<main>
+  <section class="top">
+    <div class="panel hero">
+      <div>
+        <div class="state-row">
+          <span id="state-dot" class="state-dot idle"></span>
+          <span id="mode-badge" class="badge paper">Simulation</span>
+        </div>
+        <div id="state-title" class="state-title">Bot non démarré</div>
+        <div id="state-copy" class="state-copy">Va dans la configuration pour démarrer en simulation.</div>
+      </div>
+      <div class="next-action">
+        <strong>Prochaine action</strong>
+        <span id="next-action" class="muted">Démarre en simulation pour observer les décisions sans argent réel.</span>
+      </div>
+      <div class="grid-4">
+        <div><div class="metric-label">Equity</div><div class="metric-value" id="balance">-</div></div>
+        <div><div class="metric-label">PnL jour</div><div class="metric-value" id="pnl-day">-</div></div>
+        <div><div class="metric-label">PnL session</div><div class="metric-value" id="pnl-session">-</div></div>
+        <div><div class="metric-label">Positions</div><div class="metric-value" id="positions-count">-</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="title">Santé du système</div>
+      <div class="health" id="health-box"></div>
+      <div class="title" style="margin-top:18px">Configuration active</div>
+      <div class="config-list" id="config-summary"></div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="panel">
+      <div class="title">Pourquoi le bot n’a pas tradé</div>
+      <div id="no-trade-box" class="muted stable-list">Aucune raison disponible pour le moment.</div>
+    </div>
+    <div class="panel">
+      <div class="title">Notifications</div>
+      <div id="notifications-box" class="muted stable-list">Aucune notification importante.</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="actions" style="justify-content:space-between;margin-bottom:12px">
+      <div>
+        <div class="title">Opportunités maintenant</div>
+        <div id="market-regime" class="muted">Analyse des marchés en cours...</div>
+      </div>
+      <button onclick="loadOpportunities()">Rafraîchir</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Marché</th><th>Action</th><th>Score</th><th>Long</th><th>Short</th><th>Raison</th></tr></thead>
+        <tbody id="opportunities-body"><tr><td colspan="6" class="empty">Chargement...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="panel">
+      <div class="title">Activité récente</div>
+      <div id="activity-box" class="muted stable-list">Aucun événement récent.</div>
+    </div>
+    <div class="panel">
+      <div class="title">Décisions du bot</div>
+      <div id="decisions-box" class="muted stable-list">Aucune décision enregistrée pour le moment.</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="title">Courbe de capital</div>
+    <div class="actions" style="margin-bottom:12px">
+      <button onclick="exportReport('json')">Exporter JSON</button>
+      <button onclick="exportReport('csv')">Exporter CSV</button>
+      <button onclick="loadShadowReport()">Rapport shadow</button>
+    </div>
+    <div id="shadow-report" class="muted" style="margin-bottom:12px">Shadow paper: aucun rapport chargé.</div>
+    <div class="tabs">
+      <button class="tab active" onclick="setCapitalPeriod(1, this)">1h</button>
+      <button class="tab" onclick="setCapitalPeriod(6, this)">6h</button>
+      <button class="tab" onclick="setCapitalPeriod(24, this)">24h</button>
+      <button class="tab" onclick="setCapitalPeriod(168, this)">7j</button>
+    </div>
+    <div id="capital-chart"></div>
+  </section>
+
+  <section class="panel">
+    <div class="title">Positions ouvertes</div>
+    <div class="table-wrap positions-wrap">
+      <table>
+        <thead><tr><th>Marché</th><th>Sens</th><th>Quantité</th><th>Entrée</th><th>Mark</th><th>Stop</th><th>Objectif</th><th>Durée</th><th>PnL estimé</th></tr></thead>
+        <tbody id="positions-body"><tr><td colspan="9" class="empty">Aucune position ouverte</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="panel">
+      <div class="title">Derniers trades</div>
+      <div class="tabs">
+        <button class="tab active" onclick="switchTradeTab('paper', this)">Paper</button>
+        <button class="tab" onclick="switchTradeTab('live', this)">Live</button>
+      </div>
+      <div class="table-wrap trades-wrap">
+        <table>
+          <thead><tr><th>Marché</th><th>Sens</th><th>Sortie</th><th>PnL net</th><th>Durée</th></tr></thead>
+          <tbody id="trades-body"><tr><td colspan="5" class="empty">Aucun trade enregistré</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="title">Notifications Telegram</div>
+      <div id="tg-status" class="muted">Non configuré</div>
+      <div class="tg-fields" style="margin-top:12px">
+        <label>Bot token<input type="password" id="tg-token" autocomplete="off" placeholder="Déjà configuré"></label>
+        <label>Chat ID<input type="password" id="tg-chatid" autocomplete="off" placeholder="Déjà configuré"></label>
+      </div>
+      <div class="actions" style="margin-top:12px">
+        <button onclick="saveTelegramCredentials()">Sauvegarder</button>
+        <button onclick="testTelegram()">Tester</button><span id="tg-result"></span>
+      </div>
+      <div class="toggle-grid" id="tg-toggles"></div>
+    </div>
+  </section>
+
+  <div class="muted" style="text-align:right;font-size:12px">Dernière mise à jour: <span id="updated-at">-</span></div>
+</main>
+
+<script>
+  let currentTradeTab = 'paper';
+  let capitalPeriod = 1;
+  let currentMode = 'paper';
+
+  function fmt(n, dec = 2) {
+    if (n === null || n === undefined || Number.isNaN(Number(n))) return '-';
+    return Number(n).toFixed(dec);
+  }
+  function money(n) { return (n >= 0 ? '+' : '') + fmt(n) + ' USDT'; }
+  function pnlClass(n) { return Number(n) >= 0 ? 'positive' : 'negative'; }
+  function duration(min) {
+    if (min == null) return '-';
+    if (min < 60) return Math.round(min) + ' min';
+    return Math.floor(min / 60) + 'h ' + String(Math.round(min % 60)).padStart(2, '0');
+  }
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+  }
+
+  function fmtDateTime(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('fr-FR');
+  }
+
+  function stateCopy(state, positions, reasons, haltedUntil = '') {
+    if (state === 'running' && positions.length) return 'Le bot surveille et gère les positions ouvertes.';
+    if (state === 'running' && Object.keys(reasons).length) return 'Le bot est actif, mais les conditions de marché ne sont pas encore réunies.';
+    if (state === 'running') return 'Le bot est actif et attend un signal valide.';
+    if (state === 'halted') {
+      const until = fmtDateTime(haltedUntil);
+      return until
+        ? `Arrêt de sécurité actif jusqu'au ${until}. Vérifie les positions et les paramètres de risque.`
+        : 'Arrêt de sécurité déclenché. Vérifie les positions et les paramètres de risque.';
+    }
+    if (state === 'stopped') return 'Le bot est arrêté. Aucune nouvelle position ne sera ouverte.';
+    return 'Va dans la configuration pour démarrer en simulation.';
+  }
+
+  function renderStatus(data) {
+    const state = (data.bot_state || 'idle').toLowerCase();
+    currentMode = (data.mode || 'paper').toLowerCase();
+    const positions = data.open_positions || [];
+    const reasons = data.no_trade_reasons || {};
+    document.getElementById('state-dot').className = 'state-dot ' + state;
+    document.getElementById('mode-badge').className = 'badge ' + currentMode;
+    document.getElementById('mode-badge').textContent = currentMode === 'live' ? 'Réel' : 'Simulation';
+    document.getElementById('state-title').textContent = state === 'running' ? 'Bot actif' : state === 'halted' ? 'Arrêt de sécurité' : state === 'stopped' ? 'Bot arrêté' : 'Bot non démarré';
+    document.getElementById('state-copy').textContent = stateCopy(state, positions, reasons, data.halted_until);
+    document.getElementById('next-action').textContent = nextAction(state, positions, reasons, data.halted_until);
+    document.getElementById('stop-btn').disabled = state === 'idle' || state === 'stopped';
+    document.getElementById('panic-btn').disabled = state === 'idle' || state === 'stopped';
+
+    const pnl = data.pnl_session || 0;
+    const pnlDay = data.pnl_day || 0;
+    document.getElementById('balance').textContent = fmt(data.balance_usdt) + ' USDT';
+    const dayEl = document.getElementById('pnl-day');
+    dayEl.textContent = money(pnlDay);
+    dayEl.className = 'metric-value ' + pnlClass(pnlDay);
+    const pnlEl = document.getElementById('pnl-session');
+    pnlEl.textContent = money(pnl);
+    pnlEl.className = 'metric-value ' + pnlClass(pnl);
+    document.getElementById('positions-count').textContent = positions.length;
+
+    renderHealth(data.health || {});
+    renderConfig(data.config_summary || {});
+    renderReasons(reasons);
+    renderNotifications(data.notifications || []);
+    renderActivity(data.activity || []);
+    renderDecisions(data.decisions || []);
+    renderPositions(positions);
+    document.getElementById('updated-at').textContent = data.updated_at ? new Date(data.updated_at).toLocaleTimeString('fr-FR') : '-';
+  }
+
+  function nextAction(state, positions, reasons, haltedUntil = '') {
+    if (state === 'idle') return 'Démarre en simulation pour observer les décisions sans argent réel.';
+    if (state === 'stopped') return 'Relance une simulation ou ajuste les paramètres avant de repartir.';
+    if (state === 'halted') {
+      const until = fmtDateTime(haltedUntil);
+      return until ? `Le bot reprendra automatiquement après ${until}, sauf arrêt permanent.` : 'Vérifie le drawdown, les positions et les alertes avant toute reprise.';
+    }
+    if (positions.length) return 'Surveille les stops, les objectifs et le PnL latent des positions ouvertes.';
+    if (Object.keys(reasons).length) return 'Le bot attend que les filtres de marché redeviennent favorables.';
+    return 'Aucune action nécessaire: le bot cherche un signal valide.';
+  }
+
+  function renderHealth(h) {
+    const rows = [
+      ['Données marché', h.data_fresh],
+      ['Connexion exchange', h.websocket_alive],
+      ['Protection risque', h.balance_consistent && h.margin_sufficient],
+      ['Telegram', window.lastStatus?.telegram_configured],
+    ];
+    document.getElementById('health-box').innerHTML = rows.map(([label, ok]) =>
+      `<div class="health-row"><span>${escapeHtml(label)}</span><span class="${ok ? 'ok' : 'bad'}">${ok ? 'OK' : 'À vérifier'}</span></div>`
+    ).join('');
+  }
+
+  function renderConfig(c) {
+    const rows = [
+      ['Preset', c.risk_preset || '-'],
+      ['Marchés', (c.symbols || []).join(', ') || '-'],
+      ['Levier', c.leverage ? c.leverage + 'x' : '-'],
+      ['Marge/trade', c.initial_position_fraction ? Math.round(c.initial_position_fraction * 100) + '%' : '-'],
+      ['Positions max', c.max_concurrent_trades || '-'],
+      ['Stop jour', c.drawdown_day ? '-' + c.drawdown_day + '%' : '-'],
+      ['Perte jour USDT', c.max_daily_loss_usdt ? money(c.max_daily_loss_usdt) : '-'],
+      ['Charge API', c.api_load ? `${c.api_load.level} · ${c.api_load.symbol_count} marchés` : '-'],
+      ['Shadow paper', c.paper_shadow_live ? 'Actif' : 'Inactif'],
+      ['Observation seule', c.observer_only ? 'Actif' : 'Inactif'],
+    ];
+    document.getElementById('config-summary').innerHTML = rows.map(([k, v]) =>
+      `<div class="config-row"><span>${escapeHtml(k)}</span><strong>${escapeHtml(v)}</strong></div>`
+    ).join('');
+  }
+
+  function renderReasons(reasons) {
+    const entries = Object.entries(reasons);
+    const box = document.getElementById('no-trade-box');
+    if (!entries.length) {
+      box.innerHTML = '<div class="muted">Aucun blocage signalé.</div>';
+      return;
+    }
+    box.innerHTML = entries.map(([symbol, reason]) =>
+      `<div class="reason-row"><strong>${escapeHtml(symbol)}</strong><span>${escapeHtml(reason)}</span></div>`
+    ).join('');
+  }
+
+  function renderActivity(items) {
+    const box = document.getElementById('activity-box');
+    if (!items.length) {
+      box.innerHTML = '<div class="muted">Aucun événement récent.</div>';
+      return;
+    }
+    box.innerHTML = items.slice(0, 8).map(item => {
+      const time = item.timestamp ? new Date(item.timestamp).toLocaleTimeString('fr-FR') : '-';
+      const kind = String(item.kind || 'info').replace(/[^a-z0-9_-]/gi, '');
+      return `<div class="activity-row ${kind}"><span>${escapeHtml(time)}</span><span>${escapeHtml(item.message || '-')}</span></div>`;
+    }).join('');
+  }
+
+  function renderNotifications(items) {
+    const box = document.getElementById('notifications-box');
+    if (!items.length) {
+      box.innerHTML = '<div class="muted">Aucune notification importante.</div>';
+      return;
+    }
+    box.innerHTML = items.slice(0, 6).map(item => {
+      const time = item.timestamp ? new Date(item.timestamp).toLocaleTimeString('fr-FR') : '-';
+      const count = item.count > 1 ? ` · répété ${item.count}x` : '';
+      const level = String(item.level || 'info').replace(/[^a-z0-9_-]/gi, '');
+      const title = escapeHtml(item.title || 'Notification');
+      const message = escapeHtml(item.message || '');
+      return `<div class="notification-row ${level}">
+        <div class="notification-main">
+          <strong>${title}</strong>
+          <span>${message}</span>
+        </div>
+        <span class="notification-meta">${time}${count}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function renderDecisions(items) {
+    const box = document.getElementById('decisions-box');
+    if (!items.length) {
+      box.innerHTML = '<div class="muted">Aucune décision enregistrée pour le moment.</div>';
+      return;
+    }
+    box.innerHTML = items.slice(0, 12).map(item => {
+      const time = item.timestamp ? new Date(item.timestamp).toLocaleTimeString('fr-FR') : '-';
+      const count = item.count > 1 ? ` · répété ${item.count}x` : '';
+      const kind = escapeHtml(item.kind || 'info');
+      const classKind = String(item.kind || 'info').replace(/[^a-z0-9_-]/gi, '');
+      const symbol = escapeHtml(item.symbol || '-');
+      const message = escapeHtml(item.message || '-');
+      const p = item.payload || {};
+      const details = decisionDetails(p);
+      return `<div class="decision-row ${classKind}">
+        <div class="decision-main">
+          <span class="decision-kind">${symbol} · ${kind}</span>
+          <strong>${message}</strong>
+          ${details ? `<span class="decision-details">${details}</span>` : ''}
+        </div>
+        <span class="decision-meta">${time}${count}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function renderOpportunities(data) {
+    const regime = data.regime || {};
+    const api = data.api_load || {};
+    document.getElementById('market-regime').textContent =
+      `${regime.label || '-'} · ${regime.reason || ''} · charge ${api.level || '-'}`;
+    const rows = data.opportunities || [];
+    const body = document.getElementById('opportunities-body');
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="6" class="empty">Aucune opportunité disponible</td></tr>';
+      return;
+    }
+    body.innerHTML = rows.slice(0, 12).map(row => {
+      const actionClass = row.action === 'prêt' ? 'ok' : row.action === 'attendre' ? 'bad' : 'muted';
+      return `<tr>
+        <td><strong>${escapeHtml(row.symbol || '-')}</strong></td>
+        <td class="${actionClass}">${escapeHtml(row.action || '-')}</td>
+        <td>${fmt(row.score, 1)}</td>
+        <td>${fmt(row.long_score, 1)}</td>
+        <td>${fmt(row.short_score, 1)}</td>
+        <td>${escapeHtml(row.reason || '-')}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function decisionDetails(payload) {
+    const parts = [];
+    if (payload.score != null && payload.threshold != null) parts.push(`score ${fmt(payload.score, 0)}/${fmt(payload.threshold, 0)}`);
+    if (payload.entry != null) parts.push(`entrée ${fmt(payload.entry, 4)}`);
+    if (payload.atr != null) parts.push(`ATR ${fmt(payload.atr, 4)}`);
+    if (payload.margin != null) parts.push(`marge ${fmt(payload.margin)} USDT`);
+    if (payload.exposure != null) parts.push(`expo ${fmt(payload.exposure)} USDT`);
+    if (payload.sl != null) parts.push(`SL ${fmt(payload.sl, 4)}`);
+    if (payload.tp != null) parts.push(`TP ${fmt(payload.tp, 4)}`);
+    return parts.map(escapeHtml).join(' · ');
+  }
+
+  function renderPositions(positions) {
+    const body = document.getElementById('positions-body');
+    if (!positions.length) {
+      body.innerHTML = '<tr><td colspan="9" class="empty">Aucune position ouverte</td></tr>';
+      return;
+    }
+    body.innerHTML = positions.map(p => {
+      const pnl = p.side === 'long' ? (p.mark_price - p.entry_price) * p.quantity : (p.entry_price - p.mark_price) * p.quantity;
+      const side = String(p.side || '-').toLowerCase();
+      const sideClass = side.replace(/[^a-z0-9_-]/gi, '');
+      return `<tr>
+        <td><strong>${escapeHtml(p.symbol || '-')}</strong></td><td class="side-${sideClass}">${escapeHtml(side)}</td>
+        <td>${fmt(p.quantity, 4)}</td><td>${fmt(p.entry_price)}</td><td>${fmt(p.mark_price)}</td>
+        <td>${fmt(p.sl_price)}</td><td>${fmt(p.tp_price)}</td><td>${duration(p.duration_min)}</td>
+        <td class="${pnlClass(pnl)}">${money(pnl)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderTrades(trades) {
+    const body = document.getElementById('trades-body');
+    if (!trades.length) {
+      body.innerHTML = '<tr><td colspan="5" class="empty">Aucun trade enregistré</td></tr>';
+      return;
+    }
+    body.innerHTML = trades.map(t => {
+      const pnl = Number(t.pnl_net || 0);
+      const side = String(t.side || '-').toLowerCase();
+      const sideClass = side.replace(/[^a-z0-9_-]/gi, '');
+      return `<tr>
+        <td><strong>${escapeHtml(t.symbol || '-')}</strong></td><td class="side-${sideClass}">${escapeHtml(side)}</td>
+        <td>${escapeHtml(t.exit_reason || '-')}</td><td class="${pnlClass(pnl)}">${money(pnl)}</td>
+        <td>${t.hold_time_hours != null ? fmt(t.hold_time_hours, 1) + 'h' : '-'}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function loadStatus() {
+    try {
+      const r = await fetch('/api/status');
+      if (r.ok) {
+        window.lastStatus = await r.json();
+        renderStatus(window.lastStatus);
+      }
+    } catch (err) {}
+  }
+
+  async function loadTrades() {
+    try {
+      const r = await fetch(`/api/trades?limit=10&paper=${currentTradeTab === 'paper'}`);
+      if (r.ok) renderTrades(await r.json());
+    } catch (err) {}
+  }
+
+  async function loadOpportunities() {
+    try {
+      const r = await fetch('/api/opportunities?profile=balanced&limit=40');
+      if (r.ok) renderOpportunities(await r.json());
+    } catch (err) {}
+  }
+
+  async function loadShadowReport() {
+    try {
+      const r = await fetch('/api/shadow-report?limit=200');
+      if (!r.ok) return;
+      const data = await r.json();
+      document.getElementById('shadow-report').innerHTML =
+        `Shadow paper · trades ${data.trade_count || 0} · live ${money(data.live_total_pnl || 0)} · simulation ${money(data.shadow_total_pnl || 0)} · écart ${money(data.execution_delta_total || 0)}`;
+    } catch (err) {}
+  }
+
+  function switchTradeTab(tab, btn) {
+    currentTradeTab = tab;
+    btn.parentElement.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadTrades();
+  }
+
+  async function stopBot() {
+    const btn = document.getElementById('stop-btn');
+    btn.disabled = true;
+    btn.textContent = 'Arrêt...';
+    try {
+      await fetch('/api/bot/stop', { method: 'POST' });
+      await loadStatus();
+    } catch (err) {
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Arrêter';
+    }
+  }
+
+  async function panicStop() {
+    if (!confirm('Fermer toutes les positions et arrêter le bot ?')) return;
+    const btn = document.getElementById('panic-btn');
+    btn.disabled = true;
+    btn.textContent = 'Fermeture...';
+    try {
+      await fetch('/api/bot/panic', { method: 'POST' });
+      await loadStatus();
+    } catch (err) {
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Tout fermer';
+    }
+  }
+
+  function exportReport(format) {
+    const paper = currentTradeTab === 'paper';
+    window.location.href = `/api/report?format=${format}&paper=${paper}&limit=500`;
+  }
+
+  function setCapitalPeriod(hours, btn) {
+    capitalPeriod = hours;
+    btn.parentElement.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadCapitalHistory();
+  }
+
+  async function loadCapitalHistory() {
+    try {
+      const r = await fetch(`/api/capital-history?hours=${capitalPeriod}&paper=${currentMode !== 'live'}`);
+      if (r.ok) renderCapitalChart(await r.json());
+    } catch (err) {}
+  }
+
+  function renderCapitalChart(points) {
+    const el = document.getElementById('capital-chart');
+    if (!points.length) {
+      el.innerHTML = '<div class="empty">Pas encore de données</div>';
+      return;
+    }
+    const W = Math.max(Math.floor(el.clientWidth - 22), 320);
+    const H = 150, P = { l: 58, r: 14, t: 12, b: 26 };
+    const xs = points.map(p => new Date(p.timestamp).getTime());
+    const ys = points.map(p => Number(p.balance_usdt));
+    const xMin = Math.min(...xs), xMax = Math.max(...xs);
+    const yMin = Math.min(...ys), yMax = Math.max(...ys);
+    const pad = (yMax - yMin) * .08 || 1;
+    const lo = yMin - pad, hi = yMax + pad;
+    const x = t => P.l + ((t - xMin) / (xMax - xMin || 1)) * (W - P.l - P.r);
+    const y = v => P.t + (1 - (v - lo) / (hi - lo)) * (H - P.t - P.b);
+    const stroke = ys[ys.length - 1] >= ys[0] ? '#4fb477' : '#ef6b64';
+    const line = points.map(p => `${x(new Date(p.timestamp).getTime()).toFixed(1)},${y(p.balance_usdt).toFixed(1)}`).join(' ');
+    const mid = (lo + hi) / 2;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+      ${[hi, mid, lo].map(v => `<line x1="${P.l}" y1="${y(v)}" x2="${W - P.r}" y2="${y(v)}" stroke="#2b3137"/>`).join('')}
+      <polyline points="${line}" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      ${[hi, mid, lo].map(v => `<text x="${P.l - 7}" y="${y(v)}" text-anchor="end" dominant-baseline="middle" fill="#9aa4ad" font-size="10">${fmt(v, 0)}</text>`).join('')}
+    </svg>`;
+  }
+
+  const ALERT_LABELS = {
+    position_opened: 'Ouverture position',
+    position_closed: 'Fermeture position',
+    circuit_breaker: 'Arrêt de sécurité',
+    health_failed: 'Problème système',
+    daily_report: 'Rapport journalier',
+  };
+
+  async function loadTelegramConfig() {
+    try {
+      const r = await fetch('/api/telegram/config');
+      if (!r.ok) return;
+      const cfg = await r.json();
+      document.getElementById('tg-status').textContent = cfg.token_set && cfg.chat_id_set ? 'Telegram configuré' : 'Telegram non configuré';
+      document.getElementById('tg-toggles').innerHTML = Object.entries(ALERT_LABELS).map(([key, label]) =>
+        `<label class="toggle"><span>${label}</span><input type="checkbox" ${cfg.alerts?.[key] ? 'checked' : ''} onchange="saveAlertToggle('${key}', this.checked)"></label>`
+      ).join('');
+    } catch (err) {}
+  }
+
+  async function saveTelegramCredentials() {
+    const token = document.getElementById('tg-token').value.trim();
+    const chatId = document.getElementById('tg-chatid').value.trim();
+    const body = {};
+    if (token) body.token = token;
+    if (chatId) body.chat_id = chatId;
+    if (!Object.keys(body).length) return;
+    await fetch('/api/telegram/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    document.getElementById('tg-token').value = '';
+    document.getElementById('tg-chatid').value = '';
+    loadTelegramConfig();
+  }
+
+  async function saveAlertToggle(key, enabled) {
+    await fetch('/api/telegram/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ alerts: { [key]: enabled } }) });
+  }
+
+  async function testTelegram() {
+    const el = document.getElementById('tg-result');
+    el.textContent = 'Test en cours...';
+    const r = await fetch('/api/telegram/test', { method: 'POST' });
+    const data = await r.json();
+    el.textContent = data.ok ? 'Message envoyé' : (data.error || 'Erreur');
+    el.className = data.ok ? 'ok' : 'bad';
+  }
+
+  async function refresh() {
+    await loadStatus();
+    await Promise.all([loadTrades(), loadCapitalHistory(), loadOpportunities()]);
+  }
+  refresh();
+  loadTelegramConfig();
+  setInterval(refresh, 5000);
+</script>
+</body>
+</html>
